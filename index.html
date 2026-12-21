@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1D5B4C">
+  <meta name="description" content="LakuHarian — Aplikasi offline-first untuk UMKM & warung: catat jualan cepat, menu terlaris, stok harian, QRIS warung, cetak label harga A4, dan cek siap buka.">
+  <title>LakuHarian — Catatan, Stok &amp; QRIS Warung</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.svg">
+  <link rel="stylesheet" href="./font.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-workspace" data-i18n="skipToMain">Lompat ke ruang kerja</a>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <span class="brand-name ts-title">LakuHarian</span>
+        <label class="warung-name-wrap">
+          <span class="sr-only" data-i18n="warungNameLabel">Nama warung</span>
+          <input
+            id="warung-name-input"
+            class="warung-name-input"
+            type="text"
+            maxlength="48"
+            autocomplete="organization"
+            placeholder="Nama Warung Anda"
+          >
+        </label>
+      </div>
+
+      <nav class="app-nav" role="tablist" aria-label="Menu utama">
+        <button type="button" class="nav-tab" role="tab" id="tab-ledger" aria-selected="true" aria-controls="panel-ledger" data-view="ledger">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <rect x="3.5" y="2.5" width="13" height="15" rx="2"/>
+            <path d="M6.5 6.5h7M6.5 10h7M6.5 13.5h4.5"/>
+          </svg>
+          <span data-i18n="navLedger">Buku Kas</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" id="tab-tags" aria-selected="false" aria-controls="panel-tags" data-view="tags">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M3 10.2V4.5A1.5 1.5 0 0 1 4.5 3h5.7l6.8 6.8a1.5 1.5 0 0 1 0 2.1l-5.1 5.1a1.5 1.5 0 0 1-2.1 0L3 10.2Z"/>
+            <circle cx="7.2" cy="7.2" r="1.2" fill="currentColor" stroke="none"/>
+          </svg>
+          <span data-i18n="navMenu">Menu &amp; Stok</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" id="tab-kasbon" aria-selected="false" aria-controls="panel-kasbon" data-view="kasbon">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <circle cx="10" cy="6.5" r="3"/>
+            <path d="M4 16.5c.8-3 3-4.5 6-4.5s5.2 1.5 6 4.5"/>
+          </svg>
+          <span data-i18n="navKasbon">Kasbon</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" id="tab-checklist" aria-selected="false" aria-controls="panel-checklist" data-view="checklist">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <rect x="3" y="3" width="14" height="14" rx="2.5"/>
+            <path d="m6.5 10.2 2.3 2.3 4.7-5"/>
+          </svg>
+          <span data-i18n="navChecklist">Siap Buka</span>
+        </button>
+      </nav>
+
+      <div class="header-controls">
+        <button type="button" id="open-calc-btn" class="calc-header-btn" aria-label="Kalkulator">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <rect x="3.5" y="2.5" width="13" height="15" rx="2"/>
+            <path d="M6.5 6h7M6.5 10h1.5M10 10h1.5M13.5 10h0M6.5 13.5h1.5M10 13.5h1.5M13.5 13.5h0"/>
+          </svg>
+          <span class="calc-btn-label" data-i18n="calcBtn">Kalkulator</span>
+        </button>
+        <button type="button" id="open-qris-btn" class="qris-header-btn">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="5.5" height="5.5" rx="1"/>
+            <rect x="12" y="2.5" width="5.5" height="5.5" rx="1"/>
+            <rect x="2.5" y="12" width="5.5" height="5.5" rx="1"/>
+            <path d="M12 12h2.5v2.5H12zM15.5 15.5H18V18h-2.5zM15.5 12H18M12 15.5V18"/>
+          </svg>
+          <span>QRIS</span>
+        </button>
+        <span id="offline-indicator" class="offline-note" hidden data-i18n="offlineMode">Offline</span>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="id" aria-pressed="true">ID</button>
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="update-banner" class="update-banner" hidden>
+    <div class="sample-banner-inner">
+      <p data-i18n="updateBannerText">Versi baru LakuHarian tersedia.</p>
+      <button type="button" id="reload-pwa-btn" class="text-btn" data-i18n="reloadBtn">Muat Ulang</button>
+    </div>
+  </div>
+
+  <div id="sample-banner" class="sample-banner" hidden>
+    <div class="sample-banner-inner">
+      <p id="sample-banner-text" data-i18n="sampleBannerText">
+        Data contoh aktif agar Anda bisa langsung mencoba. Hapus kapan saja untuk mulai mencatat warung Anda.
+      </p>
+      <button type="button" id="clear-sample-btn" class="text-btn" data-i18n="clearSampleBtn">Mulai Kosong</button>
+    </div>
+  </div>
+
+  <main id="main-workspace" class="app-main">
+    <!-- ==================== PANEL 1: BUKU KAS / LEDGER ==================== -->
+    <section id="panel-ledger" class="ts-proof" role="tabpanel" aria-labelledby="tab-ledger">
+      <h1 class="title" id="ledger-heading" data-i18n="ledgerTitle">Buku Kas Harian</h1>
+
+      <div class="scope date-scope">
+        <button type="button" id="date-prev" class="icon-btn" aria-label="Hari sebelumnya">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12.5 5-5 5 5 5"/></svg>
+        </button>
+        <input id="ledger-date" class="date-input" type="date" aria-label="Tanggal buku kas">
+        <button type="button" id="date-next" class="icon-btn" aria-label="Hari berikutnya">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7.5 5 5 5-5 5"/></svg>
+        </button>
+        <button type="button" id="date-today" class="ghost-btn" data-i18n="todayBtn">Hari ini</button>
+      </div>
+
+      <div class="work ledger-work">
+        <!-- Reconciled Summary (Day / 7 Days / Month) + What Actually Sells -->
+        <div class="summary-sheet">
+          <div class="summary-range-row">
+            <span id="summary-period-label" class="field-label" data-i18n="rekapPeriodDay">Ringkasan Hari Ini</span>
+            <div class="mini-range-toggle" role="group" aria-label="Rentang ringkasan">
+              <button type="button" class="mini-toggle-btn is-active" data-summary-range="day" data-i18n="rangeToday">Hari ini</button>
+              <button type="button" class="mini-toggle-btn" data-summary-range="week" data-i18n="range7d">7 Hari</button>
+              <button type="button" class="mini-toggle-btn" data-summary-range="month" data-i18n="rangeMonth">Bulan ini</button>
+            </div>
+          </div>
+          <div class="summary-primary">
+            <div class="metric-block metric-net">
+              <span class="metric-label" id="net-profit-label" data-i18n="netProfit">Bersih</span>
+              <strong id="stat-net" class="metric-value tabular">Rp 0</strong>
+            </div>
+            <div class="metric-pair">
+              <div class="metric-block">
+                <span class="metric-label" data-i18n="totalIn">Masuk (Jual)</span>
+                <strong id="stat-in" class="metric-value metric-in tabular">Rp 0</strong>
+              </div>
+              <div class="metric-block">
+                <span class="metric-label" data-i18n="totalOut">Keluar (Belanja)</span>
+                <strong id="stat-out" class="metric-value metric-out tabular">Rp 0</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- What Actually Sells (Top Sellers) -->
+          <div class="top-sellers-block">
+            <div class="top-sellers-head">
+              <span class="split-label" data-i18n="topSellersTitle">Paling Laku</span>
+              <span id="top-sellers-scope" class="scope-meta"></span>
+            </div>
+            <ol id="top-sellers-list" class="top-sellers-list"></ol>
+            <p id="top-sellers-empty" class="muted-note" hidden data-i18n="topSellersEmpty">
+              Belum ada data menu terjual. Catat jualan dari tombol menu cepat untuk melihat menu paling laku.
+            </p>
+          </div>
+        </div>
+
+        <!-- Filters & Reconciled Transaction List -->
+        <div class="ledger-card focusable-sector" id="sector-tx-list">
+          <div class="ledger-toolbar">
+            <div class="filter-pills" role="group" aria-label="Filter catatan">
+              <button type="button" class="filter-btn is-active" data-filter="all" data-i18n="filterAll">Semua</button>
+              <button type="button" class="filter-btn" data-filter="in" data-i18n="typeInShort">Masuk</button>
+              <button type="button" class="filter-btn" data-filter="out" data-i18n="typeOutShort">Keluar</button>
+            </div>
+            <div class="toolbar-right">
+              <p id="reconcile-note" class="reconcile-note tabular"></p>
+              <button type="button" class="focus-toggle-btn" data-focus-sector="sector-tx-list" aria-expanded="false">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3.5 8V3.5H8M12 3.5h4.5V8M16.5 12v4.5H12M8 16.5H3.5V12"/></svg>
+                <span data-i18n="fullscreenBtn">Layar Penuh</span>
+              </button>
+            </div>
+          </div>
+
+          <ul id="tx-list" class="tx-list" aria-live="polite"></ul>
+
+          <div id="tx-empty" class="empty-state" hidden>
+            <p id="tx-empty-text" data-i18n="emptyLedger">Belum ada catatan untuk tanggal ini. Tambahkan transaksi pertama di panel sebelah.</p>
+          </div>
+        </div>
+
+        <!-- Export & Backup Controls -->
+        <div class="export-bar">
+          <button type="button" id="wa-share-btn" class="secondary-btn">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2.5a7.5 7.5 0 0 0-6.5 11.2L2.5 17.5l3.9-1A7.5 7.5 0 1 0 10 2.5Z"/></svg>
+            <span data-i18n="shareWhatsApp">Kirim Ringkasan WA</span>
+          </button>
+          <button type="button" id="copy-summary-btn" class="ghost-btn" data-i18n="copySummary">Salin Teks</button>
+          <button type="button" id="export-csv-btn" class="ghost-btn" data-i18n="exportCsv">Unduh CSV</button>
+          <button type="button" id="backup-json-btn" class="ghost-btn" data-i18n="backupJson">Cadangkan HP</button>
+          <label class="ghost-btn file-trigger">
+            <span data-i18n="restoreJson">Pulihkan</span>
+            <input type="file" id="restore-json-input" accept="application/json" hidden>
+          </label>
+        </div>
+      </div>
+
+      <!-- Inspector Side Panel: Quick-Sell + Manual Entry -->
+      <div class="tools inspector-panel focusable-sector" id="sector-quick-sell">
+        <div class="sector-top-bar sector-top-inline">
+          <div class="mode-switch" role="group" aria-label="Mode pencatatan">
+            <button type="button" id="mode-quick-btn" class="mode-btn is-active" data-entry-mode="quick" data-i18n="modeQuickSell">Jual Cepat</button>
+            <button type="button" id="mode-manual-btn" class="mode-btn" data-entry-mode="manual" data-i18n="modeManual">Manual / Belanja</button>
+          </div>
+          <button type="button" class="focus-toggle-btn focus-icon-only" data-focus-sector="sector-quick-sell" aria-expanded="false" aria-label="Layar penuh" title="Layar Penuh">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3.5 8V3.5H8M12 3.5h4.5V8M16.5 12v4.5H12M8 16.5H3.5V12"/></svg>
+            <span class="focus-btn-label" data-i18n="fullscreenBtn">Layar Penuh</span>
+          </button>
+        </div>
+
+        <!-- QUICK SELL MODE -->
+        <div id="quick-sell-pane" class="quick-sell-pane">
+          <div id="quick-menu-grid" class="quick-menu-grid" aria-label="Pilih menu terjual"></div>
+          <p id="quick-menu-empty" class="muted-note" hidden data-i18n="quickMenuEmpty">
+            Belum ada menu. Tambahkan menu di tab Menu &amp; Stok agar bisa dicatat 1 ketuk di sini.
+          </p>
+
+          <!-- Active Cart -->
+          <div id="cart-box" class="cart-box" hidden>
+            <div class="cart-head">
+              <span class="field-label" data-i18n="cartTitle">Pesanan Aktif</span>
+              <button type="button" id="cart-clear-btn" class="text-btn" data-i18n="clearCart">Kosongkan</button>
+            </div>
+            <ul id="cart-items" class="cart-items"></ul>
+            <div class="cart-total-row">
+              <span data-i18n="cartTotal">Total Bayar</span>
+              <strong id="cart-total" class="tabular">Rp 0</strong>
+            </div>
+
+            <!-- Practical Change Calculator for Cash -->
+            <div class="change-calc">
+              <div class="change-row">
+                <label class="field-label" for="cash-received" data-i18n="cashReceivedLabel">Uang Diterima (opsional)</label>
+                <div class="change-quick-btns">
+                  <button type="button" class="chip-btn tabular" data-cash-exact="1" data-i18n="exactCash">Pas</button>
+                  <button type="button" class="chip-btn tabular" data-cash-preset="20000">20rb</button>
+                  <button type="button" class="chip-btn tabular" data-cash-preset="50000">50rb</button>
+                  <button type="button" class="chip-btn tabular" data-cash-preset="100000">100rb</button>
+                </div>
+              </div>
+              <div class="amount-input-wrap">
+                <span class="currency-prefix" aria-hidden="true">Rp</span>
+                <input id="cash-received" class="text-input amount-input-sm tabular" type="text" inputmode="numeric" placeholder="50.000">
+              </div>
+              <div id="change-result" class="change-result tabular" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MANUAL / EXPENSE FORM -->
+        <form id="tx-form" class="manual-form" novalidate hidden>
+          <div id="edit-draft-banner" class="draft-banner" hidden>
+            <span data-i18n="editingEntry">Mengubah catatan</span>
+            <button type="button" id="cancel-edit-btn" class="text-btn" data-i18n="cancelBtn">Batal</button>
+          </div>
+
+          <fieldset class="field-group">
+            <legend class="field-label" data-i18n="entryTypeLabel">Jenis Transaksi</legend>
+            <div class="segmented-2">
+              <label class="seg-option seg-in">
+                <input type="radio" name="txType" value="in" checked>
+                <span data-i18n="typeIn">Masuk (Jual)</span>
+              </label>
+              <label class="seg-option seg-out">
+                <input type="radio" name="txType" value="out">
+                <span data-i18n="typeOut">Keluar (Belanja)</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="field-group">
+            <label class="field-label" for="tx-amount" data-i18n="amountLabel">Jumlah (Rp)</label>
+            <div class="amount-input-wrap">
+              <span class="currency-prefix" aria-hidden="true">Rp</span>
+              <input
+                id="tx-amount"
+                class="text-input amount-input tabular"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                placeholder="15.000"
+                required
+              >
+            </div>
+            <div class="quick-amounts" aria-label="Tambah nominal cepat">
+              <button type="button" class="chip-btn tabular" data-add="2000">+2rb</button>
+              <button type="button" class="chip-btn tabular" data-add="5000">+5rb</button>
+              <button type="button" class="chip-btn tabular" data-add="10000">+10rb</button>
+              <button type="button" class="chip-btn tabular" data-add="20000">+20rb</button>
+              <button type="button" class="chip-btn tabular" data-add="50000">+50rb</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="tx-note" data-i18n="noteLabel">Catatan / Barang</label>
+            <input
+              id="tx-note"
+              class="text-input"
+              type="text"
+              maxlength="80"
+              list="item-suggestions"
+              placeholder="Belanja pasar pagi / es batu"
+            >
+            <datalist id="item-suggestions"></datalist>
+          </div>
+
+          <p id="tx-error" class="field-error" role="alert" hidden></p>
+        </form>
+        <!-- Fullscreen quick-actions mirror (visible only when sector-quick-sell is fullscreen) -->
+        <div class="sector-fs-actions">
+          <button type="button" id="fs-ledger-primary-btn" class="secondary-btn" data-i18n="saveSaleBtn">Simpan Jualan</button>
+          <button type="button" id="fs-ledger-qris-btn" class="ghost-btn" data-i18n="showQrisBtn">Tunjukkan QRIS</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="ledger-primary-btn" class="ts-button" data-i18n="saveSaleBtn">Simpan Jualan</button>
+        <button type="button" id="ledger-qris-btn" class="ghost-btn" data-i18n="showQrisBtn">Tunjukkan QRIS</button>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 2: MENU, STOK & LABEL HARGA ==================== -->
+    <section id="panel-tags" class="ts-proof" role="tabpanel" aria-labelledby="tab-tags" hidden>
+      <h1 class="title" data-i18n="menuStockTitle">Menu, Stok &amp; Label Harga</h1>
+
+      <div class="scope">
+        <span id="tags-scope-meta" class="scope-meta tabular">0 tersedia · 0 habis</span>
+      </div>
+
+      <div class="work tags-work">
+        <!-- Stock Status Board (1-tap Tersedia / Habis + Stock Count) -->
+        <div class="ledger-card focusable-sector" id="sector-stock-board">
+          <div class="ledger-toolbar">
+            <span class="field-label" data-i18n="stockBoardTitle">Stok Hari Ini (ketuk status untuk ubah)</span>
+            <div class="toolbar-right">
+              <button type="button" id="restock-all-btn" class="text-btn" data-i18n="restockAllBtn">Semua Tersedia</button>
+              <button type="button" class="focus-toggle-btn" data-focus-sector="sector-stock-board" aria-expanded="false">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3.5 8V3.5H8M12 3.5h4.5V8M16.5 12v4.5H12M8 16.5H3.5V12"/></svg>
+                <span data-i18n="fullscreenBtn">Layar Penuh</span>
+              </button>
+            </div>
+          </div>
+          <ul id="stock-list" class="stock-list"></ul>
+          <div id="stock-empty" class="empty-state" hidden>
+            <p data-i18n="emptyTags">Belum ada menu. Tambahkan menu pertama di panel sebelah.</p>
+          </div>
+        </div>
+
+        <!-- Morning Shopping List (Auto-fed by Sold Out / Low Stock + Custom items) -->
+        <div class="ledger-card" id="shopping-list-card">
+          <div class="ledger-toolbar">
+            <span class="field-label" data-i18n="shoppingTitle">Daftar Belanja Besok (Otomatis dari Stok Habis/Tipis)</span>
+            <div class="toolbar-right">
+              <button type="button" id="shopping-wa-btn" class="text-btn" data-i18n="shoppingShareWa">Kirim ke WA</button>
+            </div>
+          </div>
+          <ul id="shopping-list" class="check-list"></ul>
+          <p id="shopping-empty" class="empty-state" hidden data-i18n="shoppingEmpty">Semua stok aman. Item habis atau sisa ≤ 3 otomatis muncul di sini.</p>
+          <form id="shopping-add-form" class="shopping-add-row" novalidate>
+            <input id="shopping-new-input" class="text-input" type="text" maxlength="60" placeholder="Tambah belanja pasar (mis. Beras 5kg, Gas LPG)">
+            <button type="submit" class="ghost-btn" data-i18n="addShortBtn">Tambah</button>
+          </form>
+        </div>
+
+        <!-- Live Printable A4 Price Tag Sheet -->
+        <div class="a4-wrapper focusable-sector" id="sector-a4-preview">
+          <div class="a4-header-row">
+            <span class="field-label" data-i18n="a4PreviewTitle">Pratinjau Cetak Label Harga A4</span>
+            <div class="toolbar-right">
+              <label class="inline-check">
+                <input type="checkbox" id="hide-soldout-print" checked>
+                <span data-i18n="hideSoldoutPrint">Sembunyikan menu habis saat cetak</span>
+              </label>
+              <button type="button" class="focus-toggle-btn" data-focus-sector="sector-a4-preview" aria-expanded="false">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3.5 8V3.5H8M12 3.5h4.5V8M16.5 12v4.5H12M8 16.5H3.5V12"/></svg>
+                <span data-i18n="fullscreenBtn">Layar Penuh</span>
+              </button>
+            </div>
+          </div>
+          <div class="a4-stage">
+            <div id="print-sheet" class="a4-sheet layout-8 theme-ink" aria-label="Pratinjau lembar cetak A4"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tools inspector-panel">
+        <!-- Menu Item & Stock Editor Form -->
+        <form id="tag-form" class="tag-form" novalidate>
+          <div id="tag-edit-banner" class="draft-banner" hidden>
+            <span data-i18n="editingTag">Mengubah menu</span>
+            <button type="button" id="tag-cancel-edit" class="text-btn" data-i18n="cancelBtn">Batal</button>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="tag-name" data-i18n="tagNameLabel">Nama Menu / Barang</label>
+            <input id="tag-name" class="text-input" type="text" maxlength="42" placeholder="Nasi Campur Bali" required>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field-group">
+              <label class="field-label" for="tag-price" data-i18n="tagPriceLabel">Harga (Rp)</label>
+              <input id="tag-price" class="text-input tabular" type="text" inputmode="numeric" placeholder="15.000" required>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="tag-unit" data-i18n="tagUnitLabel">Satuan</label>
+              <input id="tag-unit" class="text-input" type="text" maxlength="16" placeholder="/porsi">
+            </div>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field-group">
+              <label class="field-label" for="tag-stock-qty" data-i18n="stockQtyLabel">Jumlah Stok (opsional)</label>
+              <input id="tag-stock-qty" class="text-input tabular" type="number" min="0" max="9999" placeholder="Kosong = tak terbatas">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="tag-status" data-i18n="stockStatusLabel">Status</label>
+              <select id="tag-status" class="text-input">
+                <option value="in_stock" data-i18n="inStockOpt">Tersedia</option>
+                <option value="sold_out" data-i18n="soldOutOpt">Habis</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="tag-note" data-i18n="tagNoteLabel">Keterangan singkat (opsional)</label>
+            <input id="tag-note" class="text-input" type="text" maxlength="36" placeholder="Ayam suwir + sambal matah">
+          </div>
+
+          <p id="tag-error" class="field-error" role="alert" hidden></p>
+
+          <div class="inline-actions">
+            <button type="submit" id="tag-submit-btn" class="secondary-btn" data-i18n="addTagBtn">Tambah Menu</button>
+            <button type="button" id="tag-delete-btn" class="danger-ghost-btn" hidden data-i18n="deleteBtn">Hapus</button>
+          </div>
+        </form>
+
+        <!-- Visual Choice Buttons: Layout Density -->
+        <fieldset class="field-group">
+          <legend class="field-label" data-i18n="tagLayoutLabel">Ukuran Label per Lembar A4</legend>
+          <div class="visual-choice-grid" role="group">
+            <button type="button" class="visual-choice-btn" data-tag-layout="4" aria-pressed="false">
+              <span class="mini-grid mini-grid-4" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <span data-i18n="layoutLarge">4 / A4 Besar</span>
+            </button>
+            <button type="button" class="visual-choice-btn is-active" data-tag-layout="8" aria-pressed="true">
+              <span class="mini-grid mini-grid-8" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <span data-i18n="layoutStandard">8 / A4 Standar</span>
+            </button>
+            <button type="button" class="visual-choice-btn" data-tag-layout="12" aria-pressed="false">
+              <span class="mini-grid mini-grid-12" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <span data-i18n="layoutCompact">12 / A4 Ringkas</span>
+            </button>
+          </div>
+        </fieldset>
+
+        <!-- Visual Choice Buttons: Paper Theme -->
+        <fieldset class="field-group">
+          <legend class="field-label" data-i18n="tagThemeLabel">Gaya Cetak</legend>
+          <div class="visual-choice-row" role="group">
+            <button type="button" class="visual-choice-btn is-active" data-tag-theme="ink" aria-pressed="true">
+              <span class="mini-swatch swatch-ink" aria-hidden="true">Rp</span>
+              <span data-i18n="themeInk">Hemat Tinta (B/W)</span>
+            </button>
+            <button type="button" class="visual-choice-btn" data-tag-theme="warm" aria-pressed="false">
+              <span class="mini-swatch swatch-warm" aria-hidden="true">Rp</span>
+              <span data-i18n="themeWarm">Kertas Warung</span>
+            </button>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="print-tags-btn" class="ts-button" data-i18n="printTagsBtn">Cetak Label A4</button>
+        <button type="button" id="open-templates-btn" class="ghost-btn" data-i18n="loadTemplateBtn">Template Warung</button>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 2B: KASBON / CUSTOMER TABS ==================== -->
+    <section id="panel-kasbon" class="ts-proof" role="tabpanel" aria-labelledby="tab-kasbon" hidden>
+      <h1 class="title" data-i18n="kasbonTitle">Kasbon / Catatan Utang</h1>
+
+      <div class="scope">
+        <span id="kasbon-scope-meta" class="scope-meta tabular">0 belum lunas</span>
+      </div>
+
+      <div class="work kasbon-work">
+        <div class="summary-sheet">
+          <div class="summary-primary">
+            <div class="metric-block metric-net">
+              <span class="metric-label" data-i18n="kasbonUnpaidTotal">Total Belum Lunas</span>
+              <strong id="stat-kasbon-unpaid" class="metric-value metric-out tabular">Rp 0</strong>
+            </div>
+            <div class="metric-block">
+              <span class="metric-label" data-i18n="kasbonPaidTotal">Sudah Dilunasi</span>
+              <strong id="stat-kasbon-paid" class="metric-value metric-in tabular">Rp 0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="ledger-card focusable-sector" id="sector-kasbon-list">
+          <div class="ledger-toolbar">
+            <div class="filter-pills" role="group" aria-label="Filter kasbon">
+              <button type="button" class="filter-btn is-active" data-kasbon-filter="unpaid" data-i18n="kasbonFilterUnpaid">Belum Lunas</button>
+              <button type="button" class="filter-btn" data-kasbon-filter="paid" data-i18n="kasbonFilterPaid">Lunas</button>
+              <button type="button" class="filter-btn" data-kasbon-filter="all" data-i18n="filterAll">Semua</button>
+            </div>
+            <button type="button" class="focus-toggle-btn" data-focus-sector="sector-kasbon-list" aria-expanded="false">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3.5 8V3.5H8M12 3.5h4.5V8M16.5 12v4.5H12M8 16.5H3.5V12"/></svg>
+              <span data-i18n="fullscreenBtn">Layar Penuh</span>
+            </button>
+          </div>
+
+          <ul id="kasbon-list" class="tx-list" aria-live="polite"></ul>
+
+          <div id="kasbon-empty" class="empty-state" hidden>
+            <p data-i18n="kasbonEmpty">Tidak ada catatan kasbon di filter ini.</p>
+          </div>
+        </div>
+      </div>
+
+      <form id="kasbon-form" class="tools inspector-panel" novalidate>
+        <div class="field-group">
+          <label class="field-label" for="kasbon-name" data-i18n="kasbonNameLabel">Nama Pelanggan</label>
+          <input id="kasbon-name" class="text-input" type="text" maxlength="48" placeholder="Pak Wayan (Ojek)" required>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="kasbon-amount" data-i18n="amountLabel">Jumlah (Rp)</label>
+          <div class="amount-input-wrap">
+            <span class="currency-prefix" aria-hidden="true">Rp</span>
+            <input id="kasbon-amount" class="text-input amount-input tabular" type="text" inputmode="numeric" placeholder="25.000" required>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="kasbon-phone" data-i18n="kasbonPhoneLabel">No. WhatsApp (opsional)</label>
+          <input id="kasbon-phone" class="text-input tabular" type="tel" maxlength="20" placeholder="08123456789">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="kasbon-note" data-i18n="noteLabel">Catatan / Barang</label>
+          <input id="kasbon-note" class="text-input" type="text" maxlength="80" placeholder="Nasi campur + kopi, bayar Jumat">
+        </div>
+
+        <p id="kasbon-error" class="field-error" role="alert" hidden></p>
+      </form>
+
+      <div class="actions">
+        <button type="submit" form="kasbon-form" id="kasbon-submit-btn" class="ts-button" data-i18n="addKasbonBtn">Catat Kasbon</button>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 3: SIAP BUKA & PENGATURAN HP ==================== -->
+    <section id="panel-checklist" class="ts-proof" role="tabpanel" aria-labelledby="tab-checklist" hidden>
+      <h1 class="title" data-i18n="checklistTitle">Siap Buka &amp; QRIS Warung</h1>
+
+      <div class="scope">
+        <span id="checklist-score-text" class="scope-meta tabular">0 / 9 siap</span>
+      </div>
+
+      <div class="work checklist-work focusable-sector" id="sector-checklist">
+        <div class="sector-top-bar">
+          <span class="field-label" data-i18n="checklistSectorTitle">Daftar Cek Harian</span>
+          <button type="button" class="focus-toggle-btn" data-focus-sector="sector-checklist" aria-expanded="false">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3.5 8V3.5H8M12 3.5h4.5V8M16.5 12v4.5H12M8 16.5H3.5V12"/></svg>
+            <span data-i18n="fullscreenBtn">Layar Penuh</span>
+          </button>
+        </div>
+        <div id="checklist-groups" class="checklist-groups"></div>
+      </div>
+
+      <div class="tools inspector-panel">
+        <div class="readiness-summary">
+          <div class="readiness-head">
+            <span class="field-label" data-i18n="readinessProgress">Kesiapan Hari Ini</span>
+            <strong id="readiness-pct" class="readiness-pct tabular">0%</strong>
+          </div>
+          <div class="progress-track" role="progressbar" id="readiness-progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="readiness-fill" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <dl id="pillar-breakdown" class="pillar-breakdown"></dl>
+        </div>
+
+        <!-- QRIS Offline Setup Card -->
+        <div class="qris-setup-card">
+          <div class="qris-setup-head">
+            <span class="field-label" data-i18n="qrisSetupTitle">QRIS Warung (Tersimpan di HP)</span>
+            <span id="qris-status-text" class="scope-meta"></span>
+          </div>
+          <p class="muted-note" data-i18n="qrisSetupDesc">
+            Unggah foto QRIS Anda sekali saja. Tersimpan langsung di HP untuk ditunjukkan ke pembeli tanpa internet.
+          </p>
+          <div class="inline-actions">
+            <label class="secondary-btn file-trigger">
+              <span data-i18n="uploadQrisBtn">Unggah Foto QRIS</span>
+              <input type="file" id="qris-file-input" accept="image/*" hidden>
+            </label>
+            <button type="button" id="remove-qris-btn" class="danger-ghost-btn" hidden data-i18n="removeQrisBtn">Hapus QRIS</button>
+          </div>
+        </div>
+
+        <!-- Add custom checklist item -->
+        <form id="check-add-form" class="tag-form" novalidate>
+          <div class="field-group">
+            <label class="field-label" for="check-new-text" data-i18n="addCheckLabel">Tambah cek harian sendiri</label>
+            <input id="check-new-text" class="text-input" type="text" maxlength="90" placeholder="Siapkan sambal matah &amp; kerupuk">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="check-new-pillar" data-i18n="pillarSelectLabel">Kategori</label>
+            <select id="check-new-pillar" class="text-input">
+              <option value="clean" data-i18n="pillarCleanShort">Kebersihan &amp; Tempat Duduk</option>
+              <option value="price" data-i18n="pillarPriceShort">Harga &amp; Tampilan</option>
+              <option value="cash" data-i18n="pillarCashShort">Kas, Kembalian &amp; QRIS</option>
+            </select>
+          </div>
+          <button type="submit" class="ghost-btn" data-i18n="addCheckBtn">Tambah ke Daftar</button>
+        </form>
+
+        <!-- Phone Storage & Offline Guarantee -->
+        <aside class="research-note">
+          <h2 class="research-title" data-i18n="storageTitle">Penyimpanan Offline di HP</h2>
+          <p id="storage-info-text" data-i18n="storageBody">
+            Semua catatan, stok, dan foto QRIS disimpan langsung di memori HP Anda — tidak perlu akun atau internet. Tambahkan ke Layar Utama (Add to Home Screen) agar bisa dibuka seperti aplikasi biasa.
+          </p>
+          <p id="storage-usage-meta" class="storage-usage tabular"></p>
+          <button type="button" id="install-pwa-btn" class="install-btn install-btn-inline" hidden data-i18n="installApp">Pasang di HP</button>
+        </aside>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="checklist-reset-btn" class="ts-button" data-i18n="resetChecklistBtn">Reset Cek Hari Ini</button>
+        <button type="button" id="checklist-wa-btn" class="ghost-btn" data-i18n="shareChecklistWa">Bagikan Status WA</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <span class="footer-brand">LakuHarian <span class="tabular">v2.4.2</span></span>
+    <span class="footer-sep" aria-hidden="true">·</span>
+    <span data-i18n="footerCredit">Dibuat oleh Sammy Alimam · 2026</span>
+  </footer>
+
+  <!-- Mobile Sticky Quick-Sell Dock (Solves mobile scrolling during lunch rush) -->
+  <div class="mobile-dock" role="region" aria-label="Aksi cepat HP">
+    <button type="button" id="mobile-quicksell-btn" class="mobile-dock-primary" data-i18n="mobileQuickSellBtn">+ Jual Cepat</button>
+    <button type="button" id="mobile-kasbon-btn" class="mobile-dock-secondary" data-i18n="navKasbon">Kasbon</button>
+  </div>
+
+  <!-- ==================== STARTER TEMPLATES MODAL ==================== -->
+  <dialog id="template-modal" class="calc-modal" aria-labelledby="template-modal-title">
+    <div class="calc-box">
+      <div class="qris-modal-header">
+        <h2 id="template-modal-title" class="qris-modal-title" data-i18n="templateModalTitle">Pilih Awal Warung Anda</h2>
+        <button type="button" id="close-template-btn" class="icon-btn" aria-label="Tutup">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+        </button>
+      </div>
+      <p class="muted-note" data-i18n="templateModalDesc">
+        Hapus data contoh dan mulai dengan daftar menu siap pakai — semua harga &amp; nama bisa diubah kapan saja.
+      </p>
+      <div class="template-grid">
+        <button type="button" class="template-card" data-template="nasi">
+          <strong data-i18n="tplNasiTitle">Warung Nasi &amp; Lalapan</strong>
+          <span data-i18n="tplNasiDesc">Nasi campur, ayam goreng, soto, es teh, kopi</span>
+        </button>
+        <button type="button" class="template-card" data-template="kopi">
+          <strong data-i18n="tplKopiTitle">Warung Kopi &amp; Minuman</strong>
+          <span data-i18n="tplKopiDesc">Kopi Bali, es teh, es jeruk, mie goreng, gorengan</span>
+        </button>
+        <button type="button" class="template-card" data-template="kelontong">
+          <strong data-i18n="tplKelontongTitle">Toko Kelontong / Sembako</strong>
+          <span data-i18n="tplKelontongDesc">Beras, minyak, telur, air galon, gas LPG, mie instan</span>
+        </button>
+        <button type="button" class="template-card" data-template="blank">
+          <strong data-i18n="tplBlankTitle">Kosong Total</strong>
+          <span data-i18n="tplBlankDesc">Mulai dari 0 tanpa menu awal</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ==================== FULL-SCREEN QRIS SHOW MODAL ==================== -->
+  <dialog id="qris-modal" class="qris-modal" aria-labelledby="qris-modal-title">
+    <div class="qris-modal-box">
+      <div class="qris-modal-header">
+        <div>
+          <h2 id="qris-modal-title" class="qris-modal-title">QRIS Warung</h2>
+          <p id="qris-modal-shop" class="qris-modal-shop"></p>
+        </div>
+        <button type="button" id="close-qris-btn" class="icon-btn" aria-label="Tutup">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+        </button>
+      </div>
+
+      <div id="qris-amount-banner" class="qris-amount-banner" hidden>
+        <span data-i18n="qrisPayAmount">Total Pembayaran</span>
+        <strong id="qris-modal-amount" class="tabular">Rp 0</strong>
+      </div>
+
+      <div class="qris-image-stage">
+        <img id="qris-preview-img" class="qris-preview-img" alt="Kode QRIS Warung" hidden>
+        <div id="qris-empty-state" class="qris-empty-state">
+          <p data-i18n="qrisNotUploaded">
+            Belum ada foto QRIS tersimpan di HP ini. Unggah foto/screenshot QRIS warung Anda sekali saja — tersimpan offline untuk pembeli scan.
+          </p>
+          <label class="secondary-btn file-trigger">
+            <span data-i18n="uploadQrisBtn">Unggah Foto QRIS</span>
+            <input type="file" id="qris-modal-file-input" accept="image/*" hidden>
+          </label>
+        </div>
+      </div>
+
+      <div class="qris-modal-footer">
+        <label class="ghost-btn file-trigger" id="qris-replace-wrap" hidden>
+          <span data-i18n="replaceQrisBtn">Ganti Foto QRIS</span>
+          <input type="file" id="qris-replace-file-input" accept="image/*" hidden>
+        </label>
+        <button type="button" id="qris-done-btn" class="secondary-btn" data-i18n="doneBtn">Selesai</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ==================== WARUNG CALCULATOR MODAL ==================== -->
+  <dialog id="calc-modal" class="calc-modal" aria-labelledby="calc-modal-title">
+    <div class="calc-box">
+      <div class="qris-modal-header">
+        <h2 id="calc-modal-title" class="qris-modal-title" data-i18n="calcTitle">Kalkulator Warung</h2>
+        <button type="button" id="close-calc-btn" class="icon-btn" aria-label="Tutup">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+        </button>
+      </div>
+
+      <div class="calc-display" aria-live="polite">
+        <div id="calc-expr" class="calc-expr tabular">&nbsp;</div>
+        <div id="calc-value" class="calc-value tabular">Rp 0</div>
+      </div>
+
+      <div class="calc-keypad" role="group" aria-label="Tombol kalkulator">
+        <button type="button" class="calc-key is-util" data-calc="C">C</button>
+        <button type="button" class="calc-key is-util" data-calc="BACK">⌫</button>
+        <button type="button" class="calc-key is-op" data-calc="/">÷</button>
+        <button type="button" class="calc-key is-op" data-calc="*">×</button>
+
+        <button type="button" class="calc-key" data-calc="7">7</button>
+        <button type="button" class="calc-key" data-calc="8">8</button>
+        <button type="button" class="calc-key" data-calc="9">9</button>
+        <button type="button" class="calc-key is-op" data-calc="-">−</button>
+
+        <button type="button" class="calc-key" data-calc="4">4</button>
+        <button type="button" class="calc-key" data-calc="5">5</button>
+        <button type="button" class="calc-key" data-calc="6">6</button>
+        <button type="button" class="calc-key is-op" data-calc="+">+</button>
+
+        <button type="button" class="calc-key" data-calc="1">1</button>
+        <button type="button" class="calc-key" data-calc="2">2</button>
+        <button type="button" class="calc-key" data-calc="3">3</button>
+        <button type="button" class="calc-key is-eq" data-calc="=">=</button>
+
+        <button type="button" class="calc-key" data-calc="0">0</button>
+        <button type="button" class="calc-key" data-calc="000">000</button>
+        <button type="button" class="calc-key" data-calc=".">.</button>
+      </div>
+
+      <div class="calc-apply-bar">
+        <button type="button" id="calc-use-in" class="secondary-btn" data-i18n="calcUseIn">Masukkan ke Jualan</button>
+        <button type="button" id="calc-use-out" class="danger-ghost-btn" data-i18n="calcUseOut">Masukkan ke Belanja</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Live Toast / Undo Feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-message"></span>
+    <button type="button" id="toast-undo-btn" class="toast-action" hidden data-i18n="undoBtn">Urungkan</button>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
